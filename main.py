@@ -35,8 +35,16 @@ def 정제(행들, 설정):
             버림["수치가 비어 있음"] += 1
             continue
 
+        원값 = 원값.strip()
         try:
-            값 = int(원값)
+            if 원값.endswith("시간"):
+                # "1.9시간" → 1.9 × 60 = 114 분
+                값 = round(float(원값[:-2]) * 60)
+            elif 원값.endswith("분"):
+                # "55분" → 55 분
+                값 = int(원값[:-1])
+            else:
+                값 = int(원값)
         except ValueError:
             버림["숫자가 아님"] += 1
             continue
