@@ -2,13 +2,15 @@
 """기록 CSV 를 읽어 분류별로 묶어 보는 프로그램.
 
 실행
-    python3 main.py
+    python main.py           전체 요약 + 분류별 집계를 summary.csv 로 저장
+    python main.py 수영      전체 요약 + 「수영」 하나만 찾아 요약
 
 주의
     이 코드는 어딘가 고장나 있습니다. 어디가 왜 고장났는지 찾는 것이
     13주차의 첫 번째 일입니다. 고치기 전에 「명세」부터 복원하세요.
 """
 import csv
+import sys
 
 import config
 
@@ -97,6 +99,35 @@ def 분석하고_출력하기(남김, 설정):
         print("전체 평균: 분석할 행이 없습니다")
 
 
+def 찾기(남김, 찾을_분류, 단위):
+    """분류 이름 하나로 그 분류의 행만 골라 건수 · 합계 · 평균 · 최댓값을 찍는다."""
+    print()
+    print("[찾기: %s]" % 찾을_분류)
+    고른것 = [값 for 날짜, 분류, 값 in 남김 if 분류 == 찾을_분류]
+    if len(고른것) == 0:
+        있는것 = sorted(묶기(남김))
+        print("  「%s」 기록이 없습니다. 있는 분류: %s" % (찾을_분류, " · ".join(있는것)))
+        return 고른것
+    print("  건수     %10s 건" % format(len(고른것), ","))
+    print("  합계     %10s %s" % (format(sum(고른것), ","), 단위))
+    print("  평균     %10.1f %s" % (sum(고른것) / len(고른것), 단위))
+    print("  최댓값   %10s %s" % (format(max(고른것), ","), 단위))
+    return 고른것
+
+
+def 내보내기(남김, 경로, 단위):
+    """분류별 합계 · 건수 · 최댓값을 CSV 파일로 저장한다. (엑셀에서 한글이 깨지지 않게 utf-8-sig)"""
+    묶음 = 묶기(남김)
+    with open(경로, "w", encoding="utf-8-sig", newline="") as f:
+        쓰개 = csv.writer(f)
+        쓰개.writerow(["분류", "합계(%s)" % 단위, "건수", "최댓값(%s)" % 단위])
+        for 분류 in sorted(묶음, key=lambda k: -묶음[k][0]):
+            합계, 건수, 최대 = 묶음[분류]
+            쓰개.writerow([분류, 합계, 건수, 최대])
+    print()
+    print("분류별 집계를 %s 에 저장했습니다 (%d 줄)" % (경로, len(묶음)))
+
+
 def main():
     설정 = config.설정()
     print("=== %s 분석 ===" % 설정["이름"])
@@ -111,6 +142,11 @@ def main():
         " · ".join("%s %d" % (k, v) for k, v in 버림.items())))
 
     분석하고_출력하기(남김, 설정)
+
+    if len(sys.argv) > 1:
+        찾기(남김, sys.argv[1], 설정["단위"])
+    else:
+        내보내기(남김, "summary.csv", 설정["단위"])
 
 
 if __name__ == "__main__":
